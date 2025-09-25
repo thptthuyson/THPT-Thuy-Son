@@ -14,10 +14,10 @@ export interface BackgroundImage {
 }
 
 export const backgroundImages: BackgroundImage[] = [
-  { id: 'chemistry', url: 'https://picsum.photos/seed/chemistry/1920/1080', name: 'Phòng thí nghiệm' },
-  { id: 'galaxy', url: 'https://picsum.photos/seed/galaxy/1920/1080', name: 'Thiên hà' },
-  { id: 'microscope', url: 'https://picsum.photos/seed/microscope/1920/1080', name: 'Kính hiển vi' },
-  { id: 'dna', url: 'https://picsum.photos/seed/dna/1920/1080', name: 'Chuỗi DNA' },
-  { id: 'atom', url: 'https://picsum.photos/seed/atom/1920/1080', name: 'Nguyên tử' },
-  { id: 'science', url: 'https://picsum.photos/seed/science/1920/1080', name: 'Khoa học' },
+  { id: 'hills', url: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?q=80&w=2175&auto=format&fit=crop', name: 'Đồi xanh' },
+  { id: 'ricefield', url: 'https://images.unsplash.com/photo-1530812832-689576483514?q=80&w=2070&auto=format&fit=crop', name: 'Đồng lúa' },
+  { id: 'lake', url: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?q=80&w=2070&auto=format&fit=crop', name: 'Mặt hồ' },
+  { id: 'forest', url: 'https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=2070&auto=format&fit=crop', name: 'Rừng cây' },
+  { id: 'mountain', url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070&auto=format&fit=crop', name: 'Dãy núi' },
+  { id: 'beach', url: 'https://images.unsplash.com/photo-1507525428034-b723a996f6ea?q=80&w=2070&auto=format&fit=crop', name: 'Bờ biển' },
 ];

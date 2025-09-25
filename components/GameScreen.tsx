@@ -17,7 +17,7 @@ interface GameScreenProps {
 }
 
 const ProgressBar: React.FC<{ duration: number; key: number }> = ({ duration, key }) => (
-  <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+  <div className="h-2 bg-yellow-200/80 rounded-full overflow-hidden">
     <div
       key={key}
       className="h-full bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full progress-bar-animate"
@@ -72,10 +72,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, onAnswer, questionNum
   }
   
   return (
-    <div className="p-6 md:p-8">
+    <div className="p-6 md:p-8 bg-white rounded-xl">
       <div className="flex justify-between items-center mb-4">
-        <div className="text-sm font-semibold text-slate-400">Cửa {level} (Phần {part}) - Câu hỏi {questionNumber}/{totalQuestions}</div>
-        <div className="text-lg font-bold text-cyan-400">Điểm: {score}</div>
+        <div className="text-sm font-semibold text-slate-500">Cửa {level} (Phần {part}) - Câu hỏi {questionNumber}/{totalQuestions}</div>
+        <div className="text-lg font-bold text-orange-600">Điểm: {score}</div>
       </div>
       
       <ProgressBar key={questionNumber} duration={questionDuration} />
@@ -105,11 +105,11 @@ const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onAnswer: 
     };
 
     const getButtonClasses = (state: AnswerState): string => {
-        const baseClasses = "w-full text-left p-4 rounded-lg border-2 transition-all duration-300 font-medium disabled:opacity-70 disabled:cursor-not-allowed text-sm md:text-base";
+        const baseClasses = "w-full text-left p-4 rounded-lg border-2 transition-all duration-300 font-medium disabled:opacity-80 disabled:cursor-not-allowed text-sm md:text-base";
         switch (state) {
-            case AnswerState.Correct: return `${baseClasses} bg-green-500/20 border-green-500 text-white scale-105 shadow-lg shadow-green-500/20`;
-            case AnswerState.Incorrect: return `${baseClasses} bg-red-500/20 border-red-500 text-slate-300`;
-            default: return `${baseClasses} bg-slate-700/50 border-slate-600 hover:bg-slate-600/70 hover:border-cyan-400`;
+            case AnswerState.Correct: return `${baseClasses} bg-green-100 border-green-500 text-green-800 scale-105 shadow-lg shadow-green-500/20`;
+            case AnswerState.Incorrect: return `${baseClasses} bg-red-100 border-red-500 text-red-800`;
+            default: return `${baseClasses} bg-white border-yellow-400 text-slate-700 hover:bg-yellow-50 hover:border-yellow-500`;
         }
     };
 
@@ -118,7 +118,7 @@ const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onAnswer: 
     return (
         <>
             <div className="my-8 text-center min-h-[120px] flex flex-col justify-center animate-fade-in-down">
-                <p className="text-xl text-slate-200">{question.text}</p>
+                <p className="text-xl text-slate-800">{question.text}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {question.options.map((option, index) => (
@@ -160,19 +160,19 @@ const TrueFalseView: React.FC<{question: TrueFalseQuestion, onAnswer: (correct: 
     };
     
     const getButtonClasses = (state: AnswerState): string => {
-        const baseClasses = "w-full text-center p-6 rounded-lg border-2 transition-all duration-300 font-bold text-xl disabled:opacity-70 disabled:cursor-not-allowed";
+        const baseClasses = "w-full text-center p-6 rounded-lg border-2 transition-all duration-300 font-bold text-xl disabled:opacity-80 disabled:cursor-not-allowed";
         switch (state) {
-            case AnswerState.Correct: return `${baseClasses} bg-green-500/20 border-green-500 text-white scale-105 shadow-lg shadow-green-500/20`;
-            case AnswerState.Incorrect: return `${baseClasses} bg-red-500/20 border-red-500 text-slate-300`;
-            default: return `${baseClasses} bg-slate-700/50 border-slate-600 hover:bg-slate-600/70 hover:border-cyan-400`;
+            case AnswerState.Correct: return `${baseClasses} bg-green-100 border-green-500 text-green-800 scale-105 shadow-lg shadow-green-500/20`;
+            case AnswerState.Incorrect: return `${baseClasses} bg-red-100 border-red-500 text-red-800`;
+            default: return `${baseClasses} bg-white border-yellow-400 text-slate-700 hover:bg-yellow-50 hover:border-yellow-500`;
         }
     };
 
     return (
         <>
             <div className="my-8 text-center min-h-[120px] flex flex-col justify-center animate-fade-in-down">
-                <p className="text-slate-400 text-sm mb-2">Đúng hay Sai?</p>
-                <p className="text-xl text-slate-200">{question.statement}</p>
+                <p className="text-slate-500 text-sm mb-2">Đúng hay Sai?</p>
+                <p className="text-xl text-slate-800">{question.statement}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <button 
@@ -236,31 +236,31 @@ const DragAndDropView: React.FC<{ question: DragAndDropQuestion, onAnswer: (corr
         const state = getDropZoneState(target);
         const isDraggingOver = dragOverTarget === target && !isSubmitted;
         let baseClasses = "flex items-center justify-center p-6 md:p-8 rounded-lg border-2 transition-all duration-300 font-bold text-lg md:text-xl";
-        if (isDraggingOver) baseClasses += " border-cyan-400 bg-slate-600/50 scale-105";
+        if (isDraggingOver) baseClasses += " border-orange-400 bg-yellow-100/50 scale-105";
 
         switch (state) {
-            case AnswerState.Correct: return `${baseClasses} bg-green-500/20 border-green-500 text-white`;
-            case AnswerState.Incorrect: return `${baseClasses} bg-red-500/20 border-red-500 text-slate-300`;
-            default: return `${baseClasses} bg-slate-700/50 border-slate-600`;
+            case AnswerState.Correct: return `${baseClasses} bg-green-100 border-green-500 text-green-800`;
+            case AnswerState.Incorrect: return `${baseClasses} bg-red-100 border-red-500 text-red-800`;
+            default: return `${baseClasses} bg-white/50 border-yellow-400`;
         }
     };
     
     return (
         <>
             <div className="my-6 text-center animate-fade-in-down">
-                <p className="text-xl text-slate-200">{question.text}</p>
+                <p className="text-xl text-slate-800">{question.text}</p>
             </div>
             <div 
                 id="draggable-element"
                 draggable={!isSubmitted}
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
-                className={`w-48 mx-auto my-6 p-4 flex flex-col items-center justify-center bg-slate-700 border-2 border-slate-500 rounded-lg shadow-lg text-white transition-opacity duration-300 ${isSubmitted ? 'opacity-30 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} opacity-0 animate-fade-in-up`}
+                className={`w-48 mx-auto my-6 p-4 flex flex-col items-center justify-center bg-white border-2 border-orange-400 rounded-lg shadow-md text-slate-800 transition-opacity duration-300 ${isSubmitted ? 'opacity-50 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} opacity-0 animate-fade-in-up`}
                 style={{ animationDelay: '200ms' }}
             >
                 <span className="text-5xl font-bold">{question.element.symbol}</span>
                 <span className="text-lg font-semibold">{question.element.name}</span>
-                <span className="text-sm text-slate-400">Z = {question.element.atomicNumber}</span>
+                <span className="text-sm text-slate-500">Z = {question.element.atomicNumber}</span>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 {question.dropTargets.map((target, index) => (
@@ -344,6 +344,15 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
         if (particleType === 'neutron') setNeutrons(n => n + 1);
     };
 
+    const handleDoubleClick = (particle: 'proton' | 'neutron') => {
+        if (isSubmitted) return;
+        if (particle === 'proton') {
+            setProtons(p => p + 1);
+        } else if (particle === 'neutron') {
+            setNeutrons(n => n + 1);
+        }
+    };
+
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
         if (!isSubmitted) setIsOverDropZone(true);
@@ -357,7 +366,8 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
     
     return (
         <div className="flex flex-col items-center p-2 md:p-4 min-h-[450px]">
-            <p className="text-lg md:text-xl text-slate-200 text-center mb-4 animate-fade-in-down">{question.text}</p>
+            <p className="text-lg md:text-xl text-slate-800 text-center mb-2 animate-fade-in-down">{question.text}</p>
+            <p className="text-sm text-slate-500 text-center mb-4 animate-fade-in-down">Mẹo: Kéo thả hoặc click đúp vào các hạt để thêm vào hạt nhân.</p>
             
             <div className="flex flex-col md:flex-row justify-around w-full items-center gap-6">
                 
@@ -370,7 +380,7 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
                         return (
                             <React.Fragment key={shellIndex}>
                                 <div 
-                                    className="absolute inset-0 m-auto border-2 border-dashed border-slate-600 rounded-full"
+                                    className="absolute inset-0 m-auto border-2 border-dashed border-slate-300 rounded-full"
                                     style={{ width: `${shellSize}px`, height: `${shellSize}px` }}
                                 ></div>
                                 {Array.from({ length: electronCount }).map((_, electronIndex) => {
@@ -378,7 +388,7 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
                                     const top = `calc(50% + ${radius * Math.sin(angle)}px - 4px)`;
                                     const left = `calc(50% + ${radius * Math.cos(angle)}px - 4px)`;
                                     return (
-                                        <div key={electronIndex} className="absolute w-2 h-2 bg-yellow-400 rounded-full shadow-md" style={{ top, left }}></div>
+                                        <div key={electronIndex} className="absolute w-2 h-2 bg-yellow-500 rounded-full shadow-md" style={{ top, left }}></div>
                                     );
                                 })}
                             </React.Fragment>
@@ -391,28 +401,29 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
                         onDragLeave={handleDragLeave}
                         onDrop={handleDrop}
                         className={`w-28 h-28 rounded-full border-4 flex flex-col items-center justify-center transition-all duration-300 z-10
-                            ${state === AnswerState.Correct ? 'bg-green-500/20 border-green-500' : ''}
-                            ${state === AnswerState.Incorrect ? 'bg-red-500/20 border-red-500' : ''}
-                            ${state === AnswerState.Neutral ? 'bg-slate-700/50 border-slate-500' : ''}
-                            ${isOverDropZone ? 'scale-110 bg-slate-600/70 border-cyan-400' : ''}
+                            ${state === AnswerState.Correct ? 'bg-green-100/80 border-green-500' : ''}
+                            ${state === AnswerState.Incorrect ? 'bg-red-100/80 border-red-500' : ''}
+                            ${state === AnswerState.Neutral ? 'bg-yellow-100/50 border-yellow-400' : ''}
+                            ${isOverDropZone ? 'scale-110 bg-yellow-100/70 border-orange-400' : ''}
                         `}
                     >
-                        <span className="font-bold text-lg text-sky-400">p+: {protons}</span>
-                        <span className="font-bold text-lg text-slate-400">n: {neutrons}</span>
+                        <span className="font-bold text-lg text-red-600">p+: {protons}</span>
+                        <span className="font-bold text-lg text-slate-600">n: {neutrons}</span>
                         {isSubmitted && (
-                             <p className="text-xs text-slate-300 mt-1">Đáp án: {question.correctProtons}p+, {question.correctNeutrons}n</p>
+                             <p className="text-xs text-slate-600 mt-1">Đáp án: {question.correctProtons}p+, {question.correctNeutrons}n</p>
                         )}
                     </div>
                 </div>
 
                 {/* Particle Source */}
                 <div className="flex flex-row md:flex-col items-center gap-4 animate-fade-in-up order-2 md:order-1" style={{animationDelay: '200ms'}}>
-                    <p className="hidden md:block font-bold text-slate-300 mb-2">Kéo Hạt</p>
+                    <p className="hidden md:block font-bold text-slate-600 mb-2">Thêm Hạt</p>
                     <div 
                         draggable={!isSubmitted} 
                         onDragStart={(e) => handleDragStart(e, 'proton')}
                         onDragEnd={handleDragEnd}
-                        className={`w-14 h-14 md:w-16 md:h-16 flex items-center justify-center rounded-full bg-sky-500 text-white font-bold text-xl transition-all duration-200 ${!isSubmitted ? 'cursor-grab active:cursor-grabbing' : 'cursor-not-allowed opacity-50'}`}
+                        onDoubleClick={() => handleDoubleClick('proton')}
+                        className={`w-14 h-14 md:w-16 md:h-16 flex items-center justify-center rounded-full bg-red-400 text-white font-bold text-xl transition-all duration-200 ${!isSubmitted ? 'cursor-grab active:cursor-grabbing' : 'cursor-not-allowed opacity-50'}`}
                     >
                         p+
                     </div>
@@ -420,7 +431,8 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
                         draggable={!isSubmitted} 
                         onDragStart={(e) => handleDragStart(e, 'neutron')}
                         onDragEnd={handleDragEnd}
-                        className={`w-14 h-14 md:w-16 md:h-16 flex items-center justify-center rounded-full bg-slate-500 text-white font-bold text-xl transition-all duration-200 ${!isSubmitted ? 'cursor-grab active:cursor-grabbing' : 'cursor-not-allowed opacity-50'}`}
+                        onDoubleClick={() => handleDoubleClick('neutron')}
+                        className={`w-14 h-14 md:w-16 md:h-16 flex items-center justify-center rounded-full bg-slate-400 text-white font-bold text-xl transition-all duration-200 ${!isSubmitted ? 'cursor-grab active:cursor-grabbing' : 'cursor-not-allowed opacity-50'}`}
                     >
                         n
                     </div>
@@ -431,14 +443,14 @@ const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onA
                 <button
                     onClick={handleReset}
                     disabled={isSubmitted}
-                    className="px-6 py-2 bg-slate-600 text-white font-bold rounded-full shadow-lg hover:bg-slate-500 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-slate-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-6 py-2 bg-transparent border-2 border-orange-500 text-orange-600 font-bold rounded-full shadow-sm hover:bg-orange-500 hover:text-white transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-orange-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     Đặt Lại
                 </button>
                 <button
                     onClick={handleSubmit}
                     disabled={isSubmitted}
-                    className="px-6 py-2 bg-gradient-to-r from-cyan-500 to-teal-600 text-white font-bold rounded-full shadow-lg hover:shadow-cyan-500/50 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-6 py-2 bg-orange-500 text-white font-bold rounded-full shadow-lg hover:shadow-orange-500/50 hover:bg-orange-600 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-orange-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     Kiểm Tra
                 </button>
@@ -461,14 +473,14 @@ const FillInTheBlankView: React.FC<{ question: FillInTheBlankQuestion; onAnswer:
     const state = isSubmitted ? (inputValue.trim().toLowerCase() === question.correctAnswer.toLowerCase() ? AnswerState.Correct : AnswerState.Incorrect) : AnswerState.Neutral;
     
     const inputClasses = `bg-transparent border-b-2 mx-2 text-center text-xl font-bold w-32 focus:outline-none transition-colors duration-300
-        ${state === AnswerState.Correct ? 'text-green-400 border-green-400' : ''}
-        ${state === AnswerState.Incorrect ? 'text-red-400 border-red-400' : ''}
-        ${state === AnswerState.Neutral ? 'text-cyan-400 border-cyan-500 focus:border-cyan-300' : ''}
+        ${state === AnswerState.Correct ? 'text-green-600 border-green-500' : ''}
+        ${state === AnswerState.Incorrect ? 'text-red-600 border-red-500' : ''}
+        ${state === AnswerState.Neutral ? 'text-orange-600 border-orange-500 focus:border-orange-400' : ''}
     `;
 
     return (
         <div className="flex flex-col items-center p-4 min-h-[300px] justify-center">
-            <form onSubmit={handleSubmit} className="text-xl md:text-2xl text-slate-200 text-center mb-6 animate-fade-in-down flex flex-wrap items-center justify-center">
+            <form onSubmit={handleSubmit} className="text-xl md:text-2xl text-slate-800 text-center mb-6 animate-fade-in-down flex flex-wrap items-center justify-center">
                 <span>{question.textParts[0]}</span>
                 <input
                     type="text"
@@ -481,13 +493,13 @@ const FillInTheBlankView: React.FC<{ question: FillInTheBlankQuestion; onAnswer:
                 <span>{question.textParts[1]}</span>
             </form>
             {isSubmitted && state === AnswerState.Incorrect && (
-                <p className="text-lg text-green-400 animate-fade-in-up">Đáp án đúng: {question.correctAnswer}</p>
+                <p className="text-lg text-green-600 animate-fade-in-up">Đáp án đúng: {question.correctAnswer}</p>
             )}
             <button
                 type="submit"
                 onClick={() => handleSubmit()}
                 disabled={isSubmitted || !inputValue.trim()}
-                className="mt-8 px-8 py-3 bg-gradient-to-r from-cyan-500 to-teal-600 text-white font-bold rounded-full shadow-lg hover:shadow-cyan-500/50 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed animate-fade-in-up"
+                className="mt-8 px-8 py-3 bg-orange-500 text-white font-bold rounded-full shadow-lg hover:shadow-orange-500/50 hover:bg-orange-600 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-orange-300 disabled:opacity-50 disabled:cursor-not-allowed animate-fade-in-up"
                 style={{ animationDelay: '200ms' }}
             >
                 Kiểm Tra

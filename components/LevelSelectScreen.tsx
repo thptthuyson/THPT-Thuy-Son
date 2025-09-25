@@ -39,7 +39,9 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ unlockedLevels, l
   
   return (
     <div className="p-6 md:p-8">
-      <h1 className="text-3xl font-bold text-center text-cyan-400 mb-8">Chọn Cửa Thi</h1>
+      <h1 className="text-3xl font-bold text-center text-orange-800 mb-2">Chọn Cửa Thi</h1>
+      <div className="w-24 h-1 bg-yellow-400 mx-auto mb-8"></div>
+      
       <div className="space-y-4">
         {Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).map((level) => {
           const isLocked = level > unlockedLevels;
@@ -52,38 +54,38 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ unlockedLevels, l
           return (
             <div
               key={level}
-              className={`rounded-2xl border-2 p-5 transition-all duration-300 shadow-lg
+              className={`rounded-xl border-2 p-5 transition-all duration-300 shadow-md
                 ${isLocked 
-                  ? 'bg-slate-800/60 border-slate-700' 
-                  : 'bg-gradient-to-br from-slate-700/80 to-slate-800/70 border-slate-600'
+                  ? 'bg-slate-200/50 border-slate-300' 
+                  : 'bg-white/60'
                 }
-                ${isExpanded ? 'border-cyan-500 shadow-cyan-500/20' : ''}
+                ${isExpanded ? 'border-yellow-500 shadow-yellow-500/20' : 'border-yellow-400/50'}
               `}
             >
               <div onClick={() => handleLevelClick(level)} className={`flex justify-between items-center ${!isLocked ? 'cursor-pointer' : ''}`}>
                 <div>
-                  <h2 className={`text-xl font-bold ${isLocked ? 'text-slate-500' : 'text-cyan-400'}`}>{getLevelTitle(level).split(': ')[0]}</h2>
-                  <p className={`text-sm ${isLocked ? 'text-slate-600' : 'text-slate-300'}`}>
+                  <h2 className={`text-xl font-bold ${isLocked ? 'text-slate-500' : 'text-orange-700'}`}>{getLevelTitle(level).split(': ')[0]}</h2>
+                  <p className={`text-sm ${isLocked ? 'text-slate-500' : 'text-slate-600'}`}>
                       {getLevelTitle(level).split(': ')[1]}
                   </p>
                 </div>
-                {isLocked ? <LockIcon className="h-8 w-8 text-slate-500" /> : <ChevronIcon expanded={isExpanded} />}
+                {isLocked ? <LockIcon className="h-8 w-8 text-slate-400" /> : <ChevronIcon expanded={isExpanded} />}
               </div>
 
               {isExpanded && !isLocked && (
-                <div className="mt-4 pt-4 border-t border-slate-600/50 space-y-4 animate-fade-in-down">
+                <div className="mt-4 pt-4 border-t border-yellow-300/80 space-y-4 animate-fade-in-down">
                     {/* Part 1 */}
                     <div className="flex justify-between items-center gap-4">
                         <div>
-                            <p className="font-bold text-slate-200">Phần 1</p>
-                            <p className="text-sm text-slate-400">{partDescriptions[level][1]}</p>
-                             <p className="text-xs text-cyan-300 mt-1">
+                            <p className="font-bold text-slate-800">Phần 1</p>
+                            <p className="text-sm text-slate-600">{partDescriptions[level][1]}</p>
+                             <p className="text-xs text-orange-600 mt-1">
                                 {typeof part1Score === 'number' ? `Cao nhất: ${part1Score}/${QUESTIONS_PER_PART}` : 'Chưa chơi'}
                             </p>
                         </div>
                         <button 
                             onClick={(e) => { e.stopPropagation(); onStartLevelPart(level, 1); }}
-                            className="flex-shrink-0 px-6 py-2 bg-cyan-600 text-white font-bold rounded-full shadow-md hover:bg-cyan-500 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-cyan-300"
+                            className="flex-shrink-0 px-6 py-2 bg-orange-500 text-white font-bold rounded-full shadow-md hover:bg-orange-600 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-orange-300"
                         >
                             Chơi
                         </button>
@@ -92,9 +94,9 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ unlockedLevels, l
                     {/* Part 2 */}
                     <div className="flex justify-between items-center gap-4">
                         <div>
-                            <p className={`font-bold ${part1Passed ? 'text-slate-200' : 'text-slate-500'}`}>Phần 2</p>
-                            <p className={`text-sm ${part1Passed ? 'text-slate-400' : 'text-slate-500'}`}>{partDescriptions[level][2]}</p>
-                            <p className={`text-xs mt-1 ${part1Passed ? 'text-cyan-300' : 'text-slate-500'}`}>
+                            <p className={`font-bold ${part1Passed ? 'text-slate-800' : 'text-slate-500'}`}>Phần 2</p>
+                            <p className={`text-sm ${part1Passed ? 'text-slate-600' : 'text-slate-500'}`}>{partDescriptions[level][2]}</p>
+                            <p className={`text-xs mt-1 ${part1Passed ? 'text-orange-600' : 'text-slate-500'}`}>
                                 {typeof part2Score === 'number' ? `Cao nhất: ${part2Score}/${QUESTIONS_PER_PART}` : 'Chưa chơi'}
                             </p>
                         </div>
@@ -103,8 +105,8 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ unlockedLevels, l
                             disabled={!part1Passed}
                             className="flex-shrink-0 px-6 py-2 font-bold rounded-full shadow-md transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 disabled:transform-none disabled:cursor-not-allowed disabled:opacity-50
                                 ${part1Passed 
-                                  ? 'bg-cyan-600 text-white hover:bg-cyan-500 focus:ring-cyan-300' 
-                                  : 'bg-slate-700 text-slate-500'
+                                  ? 'bg-orange-500 text-white hover:bg-orange-600 focus:ring-orange-300' 
+                                  : 'bg-slate-200 text-slate-400'
                                 }
                             "
                         >

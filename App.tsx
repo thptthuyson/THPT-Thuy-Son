@@ -33,7 +33,7 @@ const App: React.FC = () => {
   const [playerName, setPlayerName] = useState('');
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [currentBackground, setCurrentBackground] = useState(backgroundImages[0].url);
+  const [currentBackground, setCurrentBackground] = useState("https://images.unsplash.com/photo-1501854140801-50d01698950b?q=80&w=2175&auto=format&fit=crop");
 
   useEffect(() => {
     setLeaderboard(leaderboardService.getLeaderboard());
@@ -179,26 +179,26 @@ const App: React.FC = () => {
 
   return (
     <>
-      <main className="min-h-screen w-full flex items-center justify-center p-4 bg-slate-900 text-white font-sans transition-all duration-500" style={{
-        backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.9)), url('${currentBackground}')`,
+      <main className="min-h-screen w-full flex items-center justify-center p-4 text-slate-800 font-sans transition-all duration-500" style={{
+        backgroundImage: `url('${currentBackground}')`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}>
-        <div className="w-full max-w-2xl bg-slate-800/50 backdrop-blur-sm border border-slate-700 rounded-2xl shadow-2xl shadow-cyan-500/10 overflow-hidden relative">
+        <div className="w-full max-w-2xl bg-white/80 backdrop-blur-md border-2 border-yellow-300 rounded-2xl shadow-lg overflow-hidden relative">
           
           {gameState !== GameState.Start && gameState !== GameState.Register && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none -z-10" aria-hidden="true">
               <img 
                 src={schoolLogo} 
                 alt="Thuy Son High School Logo Watermark" 
-                className="w-2/3 max-w-xs h-auto opacity-5" 
+                className="w-2/3 max-w-xs h-auto opacity-[0.02]" 
               />
             </div>
           )}
 
           <button 
             onClick={() => setShowSettingsModal(true)} 
-            className="absolute top-3 right-3 z-10 p-2 text-slate-400 hover:text-cyan-400 rounded-full hover:bg-slate-700/50 transition-all duration-300"
+            className="absolute top-3 right-3 z-10 p-2 text-orange-700 hover:text-orange-900 rounded-full hover:bg-yellow-100/50 transition-all duration-300"
             aria-label="Cài đặt hình nền"
           >
             <SettingsIcon />
