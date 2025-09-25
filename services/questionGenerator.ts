@@ -1,6 +1,6 @@
-import { Question, QuestionType, MultipleChoiceQuestion, TrueFalseQuestion, DragAndDropQuestion, ElementData } from '../types';
+import { Question, QuestionType, MultipleChoiceQuestion, TrueFalseQuestion, DragAndDropQuestion, AtomicDragAndDropQuestion, FillInTheBlankQuestion, ElementData } from '../types';
 import { elements } from './chemistryData';
-import { QUESTION_BANK_SIZE } from '../constants';
+import { QUESTION_BANK_SIZE, QUESTIONS_PER_PART } from '../constants';
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   return [...array].sort(() => Math.random() - 0.5);
@@ -8,16 +8,17 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 
 const getLevelTitle = (level: number) => {
     switch(level) {
-        case 1: return 'Vòng 1: Tư Duy Nguyên Tử';
-        case 2: return 'Vòng 2: Đúng hay Sai?';
-        case 3: return 'Vòng 3: Giải Mã Electron';
-        case 4: return 'Vòng 4: Khám Phá Nhóm';
-        case 5: return 'Vòng 5: Sắp Xếp Chu Kỳ';
+        case 1: return 'Cửa 1: Tư Duy Nguyên Tử';
+        case 2: return 'Cửa 2: Thử Thách Đồng Vị';
+        case 3: return 'Cửa 3: Giải Mã Electron';
+        case 4: return 'Cửa 4: Khám Phá Nhóm';
+        case 5: return 'Cửa 5: Sắp Xếp Chu Kỳ';
         default: return '';
     }
 }
 
-const generateLevel1Questions = (count: number): MultipleChoiceQuestion[] => {
+// LEVEL 1
+const generateLevel1Part1Questions = (count: number): MultipleChoiceQuestion[] => {
     const questions: MultipleChoiceQuestion[] = [];
     const shuffledElements = shuffleArray(elements);
 
@@ -67,9 +68,31 @@ const generateLevel1Questions = (count: number): MultipleChoiceQuestion[] => {
     return questions;
 };
 
-const generateLevel2Questions = (count: number): TrueFalseQuestion[] => {
+const generateLevel1Part2Questions = (count: number): AtomicDragAndDropQuestion[] => {
+    const questions: AtomicDragAndDropQuestion[] = [];
+    const shuffledElements = shuffleArray(elements.filter(el => el.atomicNumber <= 20 && el.atomicNumber > 1 && el.massNumber > el.atomicNumber));
+
+    for (let i = 0; i < count; i++) {
+        const el = shuffledElements[i % shuffledElements.length];
+        const p = el.atomicNumber;
+        const n = el.massNumber - p;
+        
+        questions.push({
+            type: QuestionType.AtomicDragAndDrop,
+            text: `Nguyên tử ${el.name}-${el.massNumber} đã có sẵn ${p} electron ở lớp vỏ. Hãy kéo đủ số proton và neutron vào hạt nhân.`,
+            element: el,
+            correctProtons: p,
+            correctNeutrons: n,
+            initialElectrons: p,
+            level: 1,
+        });
+    }
+    return questions;
+};
+
+// LEVEL 2
+const generateLevel2Part1Questions = (count: number): TrueFalseQuestion[] => {
     const statements: { statement: string; correctAnswer: boolean }[] = [
-        // Statements about isotopes
         { statement: 'Đồng vị là các nguyên tử có cùng số proton nhưng khác số neutron.', correctAnswer: true },
         { statement: 'Các đồng vị của cùng một nguyên tố có tính chất hóa học gần như giống hệt nhau.', correctAnswer: true },
         { statement: 'Các đồng vị của cùng một nguyên tố có số electron khác nhau.', correctAnswer: false },
@@ -81,8 +104,6 @@ const generateLevel2Questions = (count: number): TrueFalseQuestion[] => {
         { statement: 'Số nơtron trong các đồng vị khác nhau của cùng 1 nguyên tố là như nhau.', correctAnswer: false },
         { statement: 'Hai nguyên tử được gọi là đồng vị nếu chúng có cùng số khối.', correctAnswer: false },
         { statement: 'Đồng vị phóng xạ là những đồng vị không bền, tự phân rã và phát ra các tia phóng xạ.', correctAnswer: true },
-
-        // Statements about average atomic mass
         { statement: 'Nguyên tử khối trung bình của một nguyên tố thường là một số thập phân.', correctAnswer: true },
         { statement: 'Nguyên tử khối trung bình được tính bằng cách lấy tổng khối lượng của các đồng vị chia cho số lượng đồng vị.', correctAnswer: false },
         { statement: 'Để tính nguyên tử khối trung bình, chúng ta cần biết số khối và phần trăm tồn tại của mỗi đồng vị trong tự nhiên.', correctAnswer: true },
@@ -101,21 +122,63 @@ const generateLevel2Questions = (count: number): TrueFalseQuestion[] => {
     }));
 };
 
-const getElementType = (config: string): string => {
-    // Remove noble gas core for easier parsing, e.g., "[He] 2s²2p²" -> " 2s²2p²"
-    const configWithoutCore = config.replace(/\[.*?\]/g, '');
+const generateLevel2Part2Questions = (count: number): FillInTheBlankQuestion[] => {
+    const questions: FillInTheBlankQuestion[] = [];
+    const shuffledElements = shuffleArray(elements);
+
+    const questionTemplates = [
+        (el: ElementData) => {
+            const p = el.atomicNumber;
+            const n = el.massNumber - p;
+            return {
+                textParts: [`Một đồng vị của ${el.name} có ${p} proton và số khối là ${el.massNumber}. Vậy nó có `, ` neutron.`] as [string, string],
+                correctAnswer: `${n}`,
+            }
+        },
+        (el: ElementData) => {
+            const p = el.atomicNumber;
+            const n = el.massNumber - p;
+            return {
+                textParts: [`Một nguyên tử trung hòa về điện có ${p} proton và ${n} neutron. Số khối của nó là `, `.`] as [string, string],
+                correctAnswer: `${el.massNumber}`,
+            }
+        },
+        (el: ElementData) => {
+             const p = el.atomicNumber;
+            return {
+                textParts: [`Nguyên tố có số hiệu nguyên tử Z = ${p} là `, `.`] as [string, string],
+                correctAnswer: el.name,
+            }
+        }
+    ];
+
+     for (let i = 0; i < count; i++) {
+        const el = shuffledElements[i % shuffledElements.length];
+        const template = questionTemplates[i % questionTemplates.length];
+        const qData = template(el);
+        
+        questions.push({
+            type: QuestionType.FillInTheBlank,
+            textParts: qData.textParts,
+            correctAnswer: qData.correctAnswer,
+            level: 2,
+        });
+    }
     
-    // Check for f, d, p, s in order of energy level priority for classification
+    return shuffleArray(questions);
+}
+
+// LEVEL 3
+const getElementType = (config: string): string => {
+    const configWithoutCore = config.replace(/\[.*?\]/g, '');
     if (configWithoutCore.includes('f')) return 'Nguyên tố f';
     if (configWithoutCore.includes('d')) return 'Nguyên tố d';
     if (configWithoutCore.includes('p')) return 'Nguyên tố p';
     if (configWithoutCore.includes('s')) return 'Nguyên tố s';
-    
     return 'Không xác định';
 };
 
-
-const generateLevel3Questions = (count: number): MultipleChoiceQuestion[] => {
+const generateLevel3Part1Questions = (count: number): MultipleChoiceQuestion[] => {
     const questions: MultipleChoiceQuestion[] = [];
     const shuffledElements = shuffleArray(elements);
 
@@ -124,7 +187,7 @@ const generateLevel3Questions = (count: number): MultipleChoiceQuestion[] => {
         const type = Math.floor(Math.random() * 2);
         let question: MultipleChoiceQuestion;
 
-        if (type === 0) { // Given atomic number, find electron configuration
+        if (type === 0) {
             const correctAnswer = el.electronConfiguration;
             const wrongOptions = shuffleArray(elements.filter(e => e.name !== el.name)).slice(0, 3).map(e => e.electronConfiguration);
             const options = shuffleArray([correctAnswer, ...wrongOptions]);
@@ -136,7 +199,7 @@ const generateLevel3Questions = (count: number): MultipleChoiceQuestion[] => {
                 level: 3,
                 electronConfiguration: el.electronConfiguration,
             };
-        } else { // Given electron configuration, find element type (s, p, d, f)
+        } else {
             const correctAnswer = getElementType(el.electronConfiguration);
             const allTypes = ["Nguyên tố s", "Nguyên tố p", "Nguyên tố d", "Nguyên tố f"];
             const wrongOptions = shuffleArray(allTypes.filter(t => t !== correctAnswer)).slice(0, 3);
@@ -155,44 +218,74 @@ const generateLevel3Questions = (count: number): MultipleChoiceQuestion[] => {
     return questions;
 };
 
-const getValenceElectrons = (config: string): number => {
-    const superscriptMap: { [key: string]: string } = {
-        '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
-        '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9'
-    };
-    const normalizeSuperscripts = (str: string) => str.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (match) => superscriptMap[match]);
-    
-    const configWithoutCore = normalizeSuperscripts(config.replace(/\[.*?\]\s*/, ''));
-    const orbitalMatches = [...configWithoutCore.matchAll(/(\d+)([spdf])(\d{1,2})/g)];
-    
-    if (orbitalMatches.length === 0) return 0;
-
-    const outermostShell = Math.max(...orbitalMatches.map(m => parseInt(m[1], 10)));
-    
-    let valenceElectrons = 0;
-    for (const match of orbitalMatches) {
-        const shell = parseInt(match[1], 10);
-        const electrons = parseInt(match[3], 10);
-        if (shell === outermostShell) {
-            valenceElectrons += electrons;
-        }
-    }
-    return valenceElectrons;
+// Placeholder for a more diverse interaction type for Level 3 Part 2
+const generateLevel3Part2Questions = (count: number): MultipleChoiceQuestion[] => {
+    // Reusing Level 3 Part 1 logic as a placeholder for a new interaction type
+    return generateLevel3Part1Questions(count).map(q => ({...q, text: q.text + " (P.2)"}));
 };
 
+// LEVEL 4
+const getValenceElectrons = (element: ElementData): number | null => {
+    if (element.atomicNumber === 2) return 2;
+    if (!element.group) return null;
 
-const generateLevel4Questions = (count: number): MultipleChoiceQuestion[] => {
+    const group = element.group.toUpperCase();
+    
+    if (group.endsWith('A')) {
+        const roman = group.replace('A', '');
+        if (roman === 'I') return 1;
+        if (roman === 'II') return 2;
+        if (roman === 'III') return 3;
+        if (roman === 'IV') return 4;
+        if (roman === 'V') return 5;
+        if (roman === 'VI') return 6;
+        if (roman === 'VII') return 7;
+        if (roman === 'VIII') return 8;
+    }
+
+    if (group.endsWith('B')) {
+         const roman = group.replace('B', '');
+         if (roman === 'I') return 1;
+         if (roman === 'II') return 2;
+         if (roman === 'VIII') return 8;
+    }
+
+    return null;
+};
+
+const generateLevel4Part1Questions = (count: number): MultipleChoiceQuestion[] => {
     const questions: MultipleChoiceQuestion[] = [];
-    const elementsWithGroups = elements.filter(el => el.group !== null);
-    const shuffledElements = shuffleArray(elementsWithGroups);
+    const elementsWithGroups = shuffleArray(elements.filter(el => el.group !== null));
     const allGroups = [...new Set(elementsWithGroups.map(e => e.group!))];
+    const elementsForValenceQuestion = elementsWithGroups.filter(el => getValenceElectrons(el) !== null);
 
     for(let i = 0; i < count; i++) {
-        const el = shuffledElements[i % shuffledElements.length];
-        const type = Math.floor(Math.random() * 2);
         let question: MultipleChoiceQuestion;
+        const type = Math.floor(Math.random() * 2);
 
-        if (type === 0) { // Question Type 1: Given config, find group
+        if (type === 1 && elementsForValenceQuestion.length > 0) {
+            const el = elementsForValenceQuestion[i % elementsForValenceQuestion.length];
+            const valenceElectrons = getValenceElectrons(el)!;
+            const correctAnswer = `${valenceElectrons}`;
+            const distractors = new Set<string>();
+            if (valenceElectrons > 1) distractors.add(`${valenceElectrons - 1}`);
+            if (valenceElectrons < 8) distractors.add(`${valenceElectrons + 1}`);
+            while (distractors.size < 3) {
+                 const randomVal = Math.floor(Math.random() * 8) + 1;
+                 if (randomVal !== valenceElectrons && !distractors.has(String(randomVal))) {
+                     distractors.add(`${randomVal}`);
+                 }
+            }
+            const options = shuffleArray([correctAnswer, ...Array.from(distractors)]);
+            question = {
+                type: QuestionType.MultipleChoice,
+                text: `Nguyên tố X thuộc nhóm ${el.group}. Hỏi nguyên tử của nguyên tố X có bao nhiêu electron lớp ngoài cùng?`,
+                options,
+                correctAnswer,
+                level: 4
+            };
+        } else {
+            const el = elementsWithGroups[i % elementsWithGroups.length];
             const correctAnswer = el.group!;
             const wrongOptions = shuffleArray(allGroups.filter(g => g !== el.group)).slice(0, 3);
             const options = shuffleArray([correctAnswer, ...wrongOptions]);
@@ -203,38 +296,19 @@ const generateLevel4Questions = (count: number): MultipleChoiceQuestion[] => {
                 correctAnswer,
                 level: 4
             };
-        } else { // Question Type 2: Given group, find valence electrons
-            const valenceElectrons = getValenceElectrons(el.electronConfiguration);
-            const correctAnswer = `${valenceElectrons}`;
-            
-            const distractors = new Set<string>();
-            if (valenceElectrons > 1) distractors.add(`${valenceElectrons - 1}`);
-            distractors.add(`${valenceElectrons + 1}`);
-            distractors.add(`${valenceElectrons + 2}`);
-            while (distractors.size < 3) {
-                 const randomVal = Math.floor(Math.random() * 7) + 1;
-                 if (randomVal !== valenceElectrons) {
-                     distractors.add(`${randomVal}`);
-                 }
-            }
-            
-            const wrongOptions = shuffleArray(Array.from(distractors)).slice(0, 3);
-            const options = shuffleArray([correctAnswer, ...wrongOptions]);
-            
-            question = {
-                type: QuestionType.MultipleChoice,
-                text: `Nguyên tố X thuộc nhóm ${el.group}. Hỏi nguyên tử của nguyên tố X có bao nhiêu electron lớp ngoài cùng?`,
-                options,
-                correctAnswer,
-                level: 4
-            };
         }
         questions.push(question);
     }
     return questions;
 };
 
-const generateLevel5Questions = (count: number): DragAndDropQuestion[] => {
+// Placeholder for a more diverse interaction type for Level 4 Part 2
+const generateLevel4Part2Questions = (count: number): MultipleChoiceQuestion[] => {
+     return generateLevel4Part1Questions(count).map(q => ({...q, text: q.text + " (P.2)"}));
+};
+
+// LEVEL 5
+const generateLevel5Part1Questions = (count: number): DragAndDropQuestion[] => {
     const questions: DragAndDropQuestion[] = [];
     const shuffledElements = shuffleArray(elements);
     const allPeriods = [...new Set(elements.map(e => e.period))];
@@ -242,8 +316,6 @@ const generateLevel5Questions = (count: number): DragAndDropQuestion[] => {
     for(let i = 0; i < count; i++) {
         const el = shuffledElements[i % shuffledElements.length];
         const correctAnswer = `Chu kỳ ${el.period}`;
-        
-        // Get 3 other random periods as distractors
         const wrongPeriods = shuffleArray(allPeriods.filter(p => p !== el.period)).slice(0, 3);
         const dropTargets = shuffleArray([correctAnswer, ...wrongPeriods.map(p => `Chu kỳ ${p}`)]);
 
@@ -259,31 +331,35 @@ const generateLevel5Questions = (count: number): DragAndDropQuestion[] => {
     return questions;
 };
 
+// Placeholder for a more diverse interaction type for Level 5 Part 2
+const generateLevel5Part2Questions = (count: number): DragAndDropQuestion[] => {
+    return generateLevel5Part1Questions(count).map(q => ({...q, text: q.text + " (P.2)"}));
+};
 
-export const generateQuestionsForLevel = (level: number, count: number): Question[] => {
-  let questionBank: Question[];
+export const generateQuestionsForLevelPart = (level: number, part: number, count: number): Question[] => {
+  let questions: Question[] = [];
 
   switch (level) {
     case 1:
-      questionBank = generateLevel1Questions(QUESTION_BANK_SIZE);
+      questions = part === 1 ? generateLevel1Part1Questions(QUESTION_BANK_SIZE) : generateLevel1Part2Questions(QUESTION_BANK_SIZE);
       break;
     case 2:
-      questionBank = generateLevel2Questions(QUESTION_BANK_SIZE);
+      questions = part === 1 ? generateLevel2Part1Questions(QUESTION_BANK_SIZE) : generateLevel2Part2Questions(QUESTION_BANK_SIZE);
       break;
     case 3:
-      questionBank = generateLevel3Questions(QUESTION_BANK_SIZE);
+      questions = part === 1 ? generateLevel3Part1Questions(QUESTION_BANK_SIZE) : generateLevel3Part2Questions(QUESTION_BANK_SIZE);
       break;
     case 4:
-      questionBank = generateLevel4Questions(QUESTION_BANK_SIZE);
+      questions = part === 1 ? generateLevel4Part1Questions(QUESTION_BANK_SIZE) : generateLevel4Part2Questions(QUESTION_BANK_SIZE);
       break;
     case 5:
-      questionBank = generateLevel5Questions(QUESTION_BANK_SIZE);
+      part === 1 ? (questions = generateLevel5Part1Questions(QUESTION_BANK_SIZE)) : (questions = generateLevel5Part2Questions(QUESTION_BANK_SIZE));
       break;
     default:
-      questionBank = [];
+      return [];
   }
   
-  return shuffleArray(questionBank).slice(0, count);
+  return shuffleArray(questions).slice(0, count);
 };
 
 export { getLevelTitle };

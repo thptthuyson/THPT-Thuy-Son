@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Question, AnswerState, QuestionType, MultipleChoiceQuestion, TrueFalseQuestion, DragAndDropQuestion } from '../types';
-import { TIME_PER_QUESTION } from '../constants';
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+    Question, AnswerState, QuestionType, 
+    MultipleChoiceQuestion, TrueFalseQuestion, DragAndDropQuestion, AtomicDragAndDropQuestion, FillInTheBlankQuestion 
+} from '../types';
+import { TIME_PER_QUESTION, QUESTIONS_PER_PART, TIME_PER_INTERACTIVE_QUESTION } from '../constants';
 import ElectronConfigurationVisualizer from './ElectronConfigurationVisualizer';
 
 interface GameScreenProps {
@@ -10,6 +13,7 @@ interface GameScreenProps {
   totalQuestions: number;
   score: number;
   level: number;
+  part: number;
 }
 
 const ProgressBar: React.FC<{ duration: number; key: number }> = ({ duration, key }) => (
@@ -22,61 +26,59 @@ const ProgressBar: React.FC<{ duration: number; key: number }> = ({ duration, ke
   </div>
 );
 
-const GameScreen: React.FC<GameScreenProps> = ({ question, onAnswer, questionNumber, totalQuestions, score, level }) => {
-  const [selectedAnswer, setSelectedAnswer] = useState<string | boolean | null>(null);
+const GameScreen: React.FC<GameScreenProps> = ({ question, onAnswer, questionNumber, totalQuestions, score, level, part }) => {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  
+  const questionDuration = question.type === QuestionType.AtomicDragAndDrop || question.type === QuestionType.DragAndDrop
+    ? TIME_PER_INTERACTIVE_QUESTION
+    : TIME_PER_QUESTION;
+
 
   useEffect(() => {
-      setSelectedAnswer(null);
+      setIsSubmitted(false);
   }, [question]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (selectedAnswer === null) {
-        setSelectedAnswer("TIME_UP");
-        onAnswer(false);
+      if (!isSubmitted) {
+        handleAnswer(false); 
       }
-    }, TIME_PER_QUESTION * 1000);
+    }, questionDuration * 1000);
 
     return () => clearTimeout(timer);
-  }, [question, onAnswer, selectedAnswer]);
+  }, [question, onAnswer, isSubmitted, questionDuration]);
 
-
+  const handleAnswer = (isCorrect: boolean) => {
+    if (isSubmitted) return;
+    setIsSubmitted(true);
+    onAnswer(isCorrect);
+  };
+  
   const renderQuestion = () => {
     switch (question.type) {
         case QuestionType.MultipleChoice:
-            return <MultipleChoiceView question={question as MultipleChoiceQuestion} onSelect={handleSelectAnswer} selectedAnswer={selectedAnswer as string | null} />;
+            return <MultipleChoiceView question={question as MultipleChoiceQuestion} onAnswer={handleAnswer} isSubmitted={isSubmitted} />;
         case QuestionType.TrueFalse:
-            return <TrueFalseView question={question as TrueFalseQuestion} onSelect={handleSelectAnswer} selectedAnswer={selectedAnswer as boolean | null} />;
+            return <TrueFalseView question={question as TrueFalseQuestion} onAnswer={handleAnswer} isSubmitted={isSubmitted} />;
         case QuestionType.DragAndDrop:
-            return <DragAndDropView question={question as DragAndDropQuestion} onSelect={handleSelectAnswer} selectedAnswer={selectedAnswer as string | null} />;
+            return <DragAndDropView question={question as DragAndDropQuestion} onAnswer={handleAnswer} isSubmitted={isSubmitted} />;
+        case QuestionType.AtomicDragAndDrop:
+            return <AtomicDragAndDropView question={question as AtomicDragAndDropQuestion} onAnswer={handleAnswer} isSubmitted={isSubmitted} />;
+        case QuestionType.FillInTheBlank:
+            return <FillInTheBlankView question={question as FillInTheBlankQuestion} onAnswer={handleAnswer} isSubmitted={isSubmitted} />;
         default:
             return <p>Lỗi: Loại câu hỏi không xác định.</p>;
     }
   }
-
-  const handleSelectAnswer = (answer: string | boolean) => {
-    if (selectedAnswer !== null) return;
-    setSelectedAnswer(answer);
-
-    let isCorrect = false;
-    if (question.type === QuestionType.MultipleChoice) {
-        isCorrect = answer === (question as MultipleChoiceQuestion).correctAnswer;
-    } else if (question.type === QuestionType.TrueFalse) {
-        isCorrect = answer === (question as TrueFalseQuestion).correctAnswer;
-    } else if (question.type === QuestionType.DragAndDrop) {
-        isCorrect = answer === (question as DragAndDropQuestion).correctAnswer;
-    }
-    onAnswer(isCorrect);
-  };
   
   return (
     <div className="p-6 md:p-8">
       <div className="flex justify-between items-center mb-4">
-        <div className="text-sm font-semibold text-slate-400">Vòng {level} - Câu hỏi {questionNumber}/{totalQuestions}</div>
+        <div className="text-sm font-semibold text-slate-400">Cửa {level} (Phần {part}) - Câu hỏi {questionNumber}/{totalQuestions}</div>
         <div className="text-lg font-bold text-cyan-400">Điểm: {score}</div>
       </div>
       
-      <ProgressBar key={questionNumber} duration={TIME_PER_QUESTION} />
+      <ProgressBar key={questionNumber} duration={questionDuration} />
       
       <div key={questionNumber}>
         {renderQuestion()}
@@ -85,18 +87,25 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, onAnswer, questionNum
   );
 };
 
-
 // Sub-component for Multiple Choice questions
-const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onSelect: (answer: string) => void, selectedAnswer: string | null}> = ({ question, onSelect, selectedAnswer }) => {
+const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onAnswer: (correct: boolean) => void, isSubmitted: boolean}> = ({ question, onAnswer, isSubmitted }) => {
+    const [selected, setSelected] = useState<string | null>(null);
+
+    const handleSelect = (option: string) => {
+      if (isSubmitted) return;
+      setSelected(option);
+      onAnswer(option === question.correctAnswer);
+    };
+
     const getButtonState = (option: string): AnswerState => {
-        if (selectedAnswer === null) return AnswerState.Neutral;
+        if (!isSubmitted) return AnswerState.Neutral;
         if (option === question.correctAnswer) return AnswerState.Correct;
-        if (option === selectedAnswer) return AnswerState.Incorrect;
+        if (option === selected) return AnswerState.Incorrect;
         return AnswerState.Neutral;
     };
 
     const getButtonClasses = (state: AnswerState): string => {
-        const baseClasses = "w-full text-left p-4 rounded-lg border-2 transition-all duration-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base";
+        const baseClasses = "w-full text-left p-4 rounded-lg border-2 transition-all duration-300 font-medium disabled:opacity-70 disabled:cursor-not-allowed text-sm md:text-base";
         switch (state) {
             case AnswerState.Correct: return `${baseClasses} bg-green-500/20 border-green-500 text-white scale-105 shadow-lg shadow-green-500/20`;
             case AnswerState.Incorrect: return `${baseClasses} bg-red-500/20 border-red-500 text-slate-300`;
@@ -104,7 +113,7 @@ const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onSelect: 
         }
     };
 
-    const isLevel3Correct = question.level === 3 && selectedAnswer !== null && selectedAnswer === question.correctAnswer;
+    const isLevel3Correct = question.level === 3 && isSubmitted && selected === question.correctAnswer;
     
     return (
         <>
@@ -115,8 +124,8 @@ const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onSelect: 
                 {question.options.map((option, index) => (
                     <button 
                         key={index} 
-                        onClick={() => onSelect(option)} 
-                        disabled={selectedAnswer !== null} 
+                        onClick={() => handleSelect(option)} 
+                        disabled={isSubmitted} 
                         className={`${getButtonClasses(getButtonState(option))} opacity-0 animate-fade-in-up`}
                         style={{ animationDelay: `${200 + index * 100}ms` }}
                     >
@@ -134,16 +143,24 @@ const MultipleChoiceView: React.FC<{question: MultipleChoiceQuestion, onSelect: 
 };
 
 // Sub-component for True/False questions
-const TrueFalseView: React.FC<{question: TrueFalseQuestion, onSelect: (answer: boolean) => void, selectedAnswer: boolean | null}> = ({ question, onSelect, selectedAnswer }) => {
+const TrueFalseView: React.FC<{question: TrueFalseQuestion, onAnswer: (correct: boolean) => void, isSubmitted: boolean}> = ({ question, onAnswer, isSubmitted }) => {
+    const [selected, setSelected] = useState<boolean | null>(null);
+
+    const handleSelect = (answer: boolean) => {
+        if(isSubmitted) return;
+        setSelected(answer);
+        onAnswer(answer === question.correctAnswer);
+    };
+
     const getButtonState = (option: boolean): AnswerState => {
-        if (selectedAnswer === null) return AnswerState.Neutral;
+        if (!isSubmitted) return AnswerState.Neutral;
         if (option === question.correctAnswer) return AnswerState.Correct;
-        if (option === selectedAnswer) return AnswerState.Incorrect;
+        if (option === selected) return AnswerState.Incorrect;
         return AnswerState.Neutral;
     };
     
     const getButtonClasses = (state: AnswerState): string => {
-        const baseClasses = "w-full text-center p-6 rounded-lg border-2 transition-all duration-300 font-bold text-xl disabled:opacity-50 disabled:cursor-not-allowed";
+        const baseClasses = "w-full text-center p-6 rounded-lg border-2 transition-all duration-300 font-bold text-xl disabled:opacity-70 disabled:cursor-not-allowed";
         switch (state) {
             case AnswerState.Correct: return `${baseClasses} bg-green-500/20 border-green-500 text-white scale-105 shadow-lg shadow-green-500/20`;
             case AnswerState.Incorrect: return `${baseClasses} bg-red-500/20 border-red-500 text-slate-300`;
@@ -159,16 +176,16 @@ const TrueFalseView: React.FC<{question: TrueFalseQuestion, onSelect: (answer: b
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <button 
-                    onClick={() => onSelect(true)} 
-                    disabled={selectedAnswer !== null} 
+                    onClick={() => handleSelect(true)} 
+                    disabled={isSubmitted} 
                     className={`${getButtonClasses(getButtonState(true))} opacity-0 animate-fade-in-up`}
                     style={{ animationDelay: '200ms' }}
                 >
                     Đúng
                 </button>
                 <button 
-                    onClick={() => onSelect(false)} 
-                    disabled={selectedAnswer !== null} 
+                    onClick={() => handleSelect(false)} 
+                    disabled={isSubmitted} 
                     className={`${getButtonClasses(getButtonState(false))} opacity-0 animate-fade-in-up`}
                     style={{ animationDelay: '300ms' }}
                 >
@@ -179,40 +196,37 @@ const TrueFalseView: React.FC<{question: TrueFalseQuestion, onSelect: (answer: b
     );
 };
 
-// Sub-component for Drag and Drop questions
-const DragAndDropView: React.FC<{ question: DragAndDropQuestion, onSelect: (answer: string) => void, selectedAnswer: string | null }> = ({ question, onSelect, selectedAnswer }) => {
+// Sub-component for original Drag and Drop questions
+const DragAndDropView: React.FC<{ question: DragAndDropQuestion, onAnswer: (correct: boolean) => void, isSubmitted: boolean }> = ({ question, onAnswer, isSubmitted }) => {
+    const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
     const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
 
+    const handleSelectAnswer = (answer: string) => {
+        if (isSubmitted) return;
+        setSelectedAnswer(answer);
+        onAnswer(answer === question.correctAnswer);
+    };
+
     const handleDragStart = (e: React.DragEvent) => {
+        if (isSubmitted) return;
         e.dataTransfer.setData('text/plain', 'element');
         e.currentTarget.classList.add('opacity-50');
     };
 
-    const handleDragEnd = (e: React.DragEvent) => {
-        e.currentTarget.classList.remove('opacity-50');
-    };
-
+    const handleDragEnd = (e: React.DragEvent) => e.currentTarget.classList.remove('opacity-50');
     const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
-        if (selectedAnswer === null) {
-            setDragOverTarget(e.currentTarget.textContent);
-        }
+        if (!isSubmitted) setDragOverTarget(e.currentTarget.textContent);
     };
-    
-    const handleDragLeave = () => {
-        setDragOverTarget(null);
-    };
-
+    const handleDragLeave = () => setDragOverTarget(null);
     const handleDrop = (e: React.DragEvent<HTMLDivElement>, droppedOnTarget: string) => {
         e.preventDefault();
         setDragOverTarget(null);
-        if (selectedAnswer === null) {
-            onSelect(droppedOnTarget);
-        }
+        if (!isSubmitted) handleSelectAnswer(droppedOnTarget);
     };
     
     const getDropZoneState = (target: string): AnswerState => {
-        if (selectedAnswer === null) return AnswerState.Neutral;
+        if (!isSubmitted) return AnswerState.Neutral;
         if (target === question.correctAnswer) return AnswerState.Correct;
         if (target === selectedAnswer) return AnswerState.Incorrect;
         return AnswerState.Neutral;
@@ -220,12 +234,9 @@ const DragAndDropView: React.FC<{ question: DragAndDropQuestion, onSelect: (answ
 
     const getDropZoneClasses = (target: string): string => {
         const state = getDropZoneState(target);
-        const isDraggingOver = dragOverTarget === target && selectedAnswer === null;
+        const isDraggingOver = dragOverTarget === target && !isSubmitted;
         let baseClasses = "flex items-center justify-center p-6 md:p-8 rounded-lg border-2 transition-all duration-300 font-bold text-lg md:text-xl";
-        
-        if (isDraggingOver) {
-             baseClasses += " border-cyan-400 bg-slate-600/50 scale-105";
-        }
+        if (isDraggingOver) baseClasses += " border-cyan-400 bg-slate-600/50 scale-105";
 
         switch (state) {
             case AnswerState.Correct: return `${baseClasses} bg-green-500/20 border-green-500 text-white`;
@@ -241,10 +252,10 @@ const DragAndDropView: React.FC<{ question: DragAndDropQuestion, onSelect: (answ
             </div>
             <div 
                 id="draggable-element"
-                draggable={selectedAnswer === null}
+                draggable={!isSubmitted}
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
-                className={`w-48 mx-auto my-6 p-4 flex flex-col items-center justify-center bg-slate-700 border-2 border-slate-500 rounded-lg shadow-lg text-white transition-opacity duration-300 ${selectedAnswer !== null ? 'opacity-30 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} opacity-0 animate-fade-in-up`}
+                className={`w-48 mx-auto my-6 p-4 flex flex-col items-center justify-center bg-slate-700 border-2 border-slate-500 rounded-lg shadow-lg text-white transition-opacity duration-300 ${isSubmitted ? 'opacity-30 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} opacity-0 animate-fade-in-up`}
                 style={{ animationDelay: '200ms' }}
             >
                 <span className="text-5xl font-bold">{question.element.symbol}</span>
@@ -268,5 +279,222 @@ const DragAndDropView: React.FC<{ question: DragAndDropQuestion, onSelect: (answ
         </>
     );
 };
+
+// Helper to calculate electron distribution in shells (simplified Bohr model for Z <= 20)
+const calculateElectronShells = (electronCount: number): number[] => {
+    const shells: number[] = [];
+    let remaining = electronCount;
+    if (remaining > 0) {
+        const shell1 = Math.min(2, remaining);
+        shells.push(shell1);
+        remaining -= shell1;
+    }
+    if (remaining > 0) {
+        const shell2 = Math.min(8, remaining);
+        shells.push(shell2);
+        remaining -= shell2;
+    }
+    if (remaining > 0) {
+        const shell3 = Math.min(8, remaining); 
+        shells.push(shell3);
+        remaining -= shell3;
+    }
+     if (remaining > 0) {
+        const shell4 = Math.min(2, remaining); // For K, Ca
+        shells.push(shell4);
+    }
+    return shells;
+};
+
+const AtomicDragAndDropView: React.FC<{ question: AtomicDragAndDropQuestion; onAnswer: (correct: boolean) => void; isSubmitted: boolean }> = ({ question, onAnswer, isSubmitted }) => {
+    const [protons, setProtons] = useState(0);
+    const [neutrons, setNeutrons] = useState(0);
+    const [isOverDropZone, setIsOverDropZone] = useState(false);
+    
+    const electronShells = useMemo(() => calculateElectronShells(question.initialElectrons), [question.initialElectrons]);
+
+    const handleSubmit = () => {
+        if(isSubmitted) return;
+        const isCorrect = protons === question.correctProtons && neutrons === question.correctNeutrons;
+        onAnswer(isCorrect);
+    };
+    
+    const handleReset = () => {
+      if (isSubmitted) return;
+      setProtons(0);
+      setNeutrons(0);
+    };
+
+    const handleDragStart = (e: React.DragEvent, particle: 'proton' | 'neutron') => {
+        if (isSubmitted) return;
+        e.dataTransfer.setData('particleType', particle);
+        e.currentTarget.classList.add('opacity-50', 'scale-125');
+    };
+
+    const handleDragEnd = (e: React.DragEvent) => {
+      e.currentTarget.classList.remove('opacity-50', 'scale-125');
+    }
+
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsOverDropZone(false);
+        if (isSubmitted) return;
+        const particleType = e.dataTransfer.getData('particleType');
+        if (particleType === 'proton') setProtons(p => p + 1);
+        if (particleType === 'neutron') setNeutrons(n => n + 1);
+    };
+
+    const handleDragOver = (e: React.DragEvent) => {
+        e.preventDefault();
+        if (!isSubmitted) setIsOverDropZone(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent) => {
+        setIsOverDropZone(false);
+    };
+    
+    const state = isSubmitted ? (protons === question.correctProtons && neutrons === question.correctNeutrons ? AnswerState.Correct : AnswerState.Incorrect) : AnswerState.Neutral;
+    
+    return (
+        <div className="flex flex-col items-center p-2 md:p-4 min-h-[450px]">
+            <p className="text-lg md:text-xl text-slate-200 text-center mb-4 animate-fade-in-down">{question.text}</p>
+            
+            <div className="flex flex-col md:flex-row justify-around w-full items-center gap-6">
+                
+                {/* Atom Model */}
+                <div className="relative w-64 h-64 md:w-80 md:h-80 flex items-center justify-center animate-fade-in-up order-1 md:order-2">
+                    {/* Electron Shells and Electrons */}
+                    {electronShells.map((electronCount, shellIndex) => {
+                        const shellSize = 120 + shellIndex * 70;
+                        const radius = shellSize / 2 - 4;
+                        return (
+                            <React.Fragment key={shellIndex}>
+                                <div 
+                                    className="absolute inset-0 m-auto border-2 border-dashed border-slate-600 rounded-full"
+                                    style={{ width: `${shellSize}px`, height: `${shellSize}px` }}
+                                ></div>
+                                {Array.from({ length: electronCount }).map((_, electronIndex) => {
+                                    const angle = (2 * Math.PI / electronCount) * electronIndex - Math.PI / 2;
+                                    const top = `calc(50% + ${radius * Math.sin(angle)}px - 4px)`;
+                                    const left = `calc(50% + ${radius * Math.cos(angle)}px - 4px)`;
+                                    return (
+                                        <div key={electronIndex} className="absolute w-2 h-2 bg-yellow-400 rounded-full shadow-md" style={{ top, left }}></div>
+                                    );
+                                })}
+                            </React.Fragment>
+                        );
+                    })}
+
+                    {/* Nucleus Drop Zone */}
+                    <div 
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        className={`w-28 h-28 rounded-full border-4 flex flex-col items-center justify-center transition-all duration-300 z-10
+                            ${state === AnswerState.Correct ? 'bg-green-500/20 border-green-500' : ''}
+                            ${state === AnswerState.Incorrect ? 'bg-red-500/20 border-red-500' : ''}
+                            ${state === AnswerState.Neutral ? 'bg-slate-700/50 border-slate-500' : ''}
+                            ${isOverDropZone ? 'scale-110 bg-slate-600/70 border-cyan-400' : ''}
+                        `}
+                    >
+                        <span className="font-bold text-lg text-sky-400">p+: {protons}</span>
+                        <span className="font-bold text-lg text-slate-400">n: {neutrons}</span>
+                        {isSubmitted && (
+                             <p className="text-xs text-slate-300 mt-1">Đáp án: {question.correctProtons}p+, {question.correctNeutrons}n</p>
+                        )}
+                    </div>
+                </div>
+
+                {/* Particle Source */}
+                <div className="flex flex-row md:flex-col items-center gap-4 animate-fade-in-up order-2 md:order-1" style={{animationDelay: '200ms'}}>
+                    <p className="hidden md:block font-bold text-slate-300 mb-2">Kéo Hạt</p>
+                    <div 
+                        draggable={!isSubmitted} 
+                        onDragStart={(e) => handleDragStart(e, 'proton')}
+                        onDragEnd={handleDragEnd}
+                        className={`w-14 h-14 md:w-16 md:h-16 flex items-center justify-center rounded-full bg-sky-500 text-white font-bold text-xl transition-all duration-200 ${!isSubmitted ? 'cursor-grab active:cursor-grabbing' : 'cursor-not-allowed opacity-50'}`}
+                    >
+                        p+
+                    </div>
+                    <div 
+                        draggable={!isSubmitted} 
+                        onDragStart={(e) => handleDragStart(e, 'neutron')}
+                        onDragEnd={handleDragEnd}
+                        className={`w-14 h-14 md:w-16 md:h-16 flex items-center justify-center rounded-full bg-slate-500 text-white font-bold text-xl transition-all duration-200 ${!isSubmitted ? 'cursor-grab active:cursor-grabbing' : 'cursor-not-allowed opacity-50'}`}
+                    >
+                        n
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex gap-4 mt-4 md:mt-0 order-3">
+                <button
+                    onClick={handleReset}
+                    disabled={isSubmitted}
+                    className="px-6 py-2 bg-slate-600 text-white font-bold rounded-full shadow-lg hover:bg-slate-500 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-slate-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    Đặt Lại
+                </button>
+                <button
+                    onClick={handleSubmit}
+                    disabled={isSubmitted}
+                    className="px-6 py-2 bg-gradient-to-r from-cyan-500 to-teal-600 text-white font-bold rounded-full shadow-lg hover:shadow-cyan-500/50 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    Kiểm Tra
+                </button>
+            </div>
+        </div>
+    );
+};
+
+
+const FillInTheBlankView: React.FC<{ question: FillInTheBlankQuestion; onAnswer: (correct: boolean) => void; isSubmitted: boolean }> = ({ question, onAnswer, isSubmitted }) => {
+    const [inputValue, setInputValue] = useState('');
+
+    const handleSubmit = (e?: React.FormEvent) => {
+        e?.preventDefault();
+        if (isSubmitted || !inputValue.trim()) return;
+        const isCorrect = inputValue.trim().toLowerCase() === question.correctAnswer.toLowerCase();
+        onAnswer(isCorrect);
+    };
+
+    const state = isSubmitted ? (inputValue.trim().toLowerCase() === question.correctAnswer.toLowerCase() ? AnswerState.Correct : AnswerState.Incorrect) : AnswerState.Neutral;
+    
+    const inputClasses = `bg-transparent border-b-2 mx-2 text-center text-xl font-bold w-32 focus:outline-none transition-colors duration-300
+        ${state === AnswerState.Correct ? 'text-green-400 border-green-400' : ''}
+        ${state === AnswerState.Incorrect ? 'text-red-400 border-red-400' : ''}
+        ${state === AnswerState.Neutral ? 'text-cyan-400 border-cyan-500 focus:border-cyan-300' : ''}
+    `;
+
+    return (
+        <div className="flex flex-col items-center p-4 min-h-[300px] justify-center">
+            <form onSubmit={handleSubmit} className="text-xl md:text-2xl text-slate-200 text-center mb-6 animate-fade-in-down flex flex-wrap items-center justify-center">
+                <span>{question.textParts[0]}</span>
+                <input
+                    type="text"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    disabled={isSubmitted}
+                    className={inputClasses}
+                    autoFocus
+                />
+                <span>{question.textParts[1]}</span>
+            </form>
+            {isSubmitted && state === AnswerState.Incorrect && (
+                <p className="text-lg text-green-400 animate-fade-in-up">Đáp án đúng: {question.correctAnswer}</p>
+            )}
+            <button
+                type="submit"
+                onClick={() => handleSubmit()}
+                disabled={isSubmitted || !inputValue.trim()}
+                className="mt-8 px-8 py-3 bg-gradient-to-r from-cyan-500 to-teal-600 text-white font-bold rounded-full shadow-lg hover:shadow-cyan-500/50 transform hover:scale-105 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed animate-fade-in-up"
+                style={{ animationDelay: '200ms' }}
+            >
+                Kiểm Tra
+            </button>
+        </div>
+    );
+};
+
 
 export default GameScreen;

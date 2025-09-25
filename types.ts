@@ -23,12 +23,15 @@ export enum AnswerState {
   Neutral = 'NEUTRAL',
   Correct = 'CORRECT',
   Incorrect = 'INCORRECT',
+  Submitted = 'SUBMITTED', // A general state for after submission
 }
 
 export enum QuestionType {
   MultipleChoice = 'MULTIPLE_CHOICE',
   TrueFalse = 'TRUE_FALSE',
-  DragAndDrop = 'DRAG_AND_DROP',
+  DragAndDrop = 'DRAG_AND_DROP', // Original period drag and drop
+  AtomicDragAndDrop = 'ATOMIC_DRAG_AND_DROP', // Level 1 Part 2
+  FillInTheBlank = 'FILL_IN_THE_BLANK', // Level 2 Part 2
 }
 
 interface BaseQuestion {
@@ -52,12 +55,28 @@ export interface TrueFalseQuestion extends BaseQuestion {
 export interface DragAndDropQuestion extends BaseQuestion {
   type: QuestionType.DragAndDrop;
   text: string;
-  element: ElementData; // The element to be placed
-  dropTargets: string[]; // e.g., ['Chu kỳ 1', 'Chu kỳ 2', 'Chu kỳ 3']
-  correctAnswer: string; // e.g., 'Chu kỳ 3'
+  element: ElementData;
+  dropTargets: string[]; 
+  correctAnswer: string;
 }
 
-export type Question = MultipleChoiceQuestion | TrueFalseQuestion | DragAndDropQuestion;
+export interface AtomicDragAndDropQuestion extends BaseQuestion {
+    type: QuestionType.AtomicDragAndDrop;
+    text: string;
+    element: ElementData;
+    correctProtons: number;
+    correctNeutrons: number;
+    initialElectrons: number;
+}
+
+export interface FillInTheBlankQuestion extends BaseQuestion {
+    type: QuestionType.FillInTheBlank;
+    textParts: [string, string]; // Text before and after the blank
+    correctAnswer: string;
+}
+
+
+export type Question = MultipleChoiceQuestion | TrueFalseQuestion | DragAndDropQuestion | AtomicDragAndDropQuestion | FillInTheBlankQuestion;
 
 export interface LeaderboardEntry {
   name: string;

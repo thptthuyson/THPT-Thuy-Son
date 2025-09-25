@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { GameState, Question, LeaderboardEntry } from './types';
-import { TOTAL_QUESTIONS, TOTAL_LEVELS, backgroundImages, schoolLogo } from './constants';
-import { generateQuestionsForLevel } from './services/questionGenerator';
+import { TOTAL_LEVELS, backgroundImages, schoolLogo, PASS_THRESHOLD, QUESTIONS_PER_PART } from './constants';
+import { generateQuestionsForLevelPart } from './services/questionGenerator';
 import * as leaderboardService from './services/leaderboardService';
 import StartScreen from './components/StartScreen';
 import PlayerRegistrationScreen from './components/PlayerRegistrationScreen';
@@ -24,11 +24,12 @@ const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>(GameState.Start);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentLevel, setCurrentLevel] = useState(1);
+  const [currentPart, setCurrentPart] = useState(1);
   const [unlockedLevels, setUnlockedLevels] = useState(1);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
-  const [levelScores, setLevelScores] = useState<{ [level: number]: number }>({});
+  const [levelScores, setLevelScores] = useState<{ [level: number]: { [part: number]: number } }>({});
   const [playerName, setPlayerName] = useState('');
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -49,7 +50,11 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const newTotalScore = Object.values(levelScores).reduce((sum, currentScore) => sum + currentScore, 0);
+    const newTotalScore = Object.values(levelScores).reduce((total, levelData) => {
+        const part1Score = levelData?.[1] || 0;
+        const part2Score = levelData?.[2] || 0;
+        return total + part1Score + part2Score;
+    }, 0);
     setTotalScore(newTotalScore);
   }, [levelScores]);
   
@@ -79,48 +84,59 @@ const App: React.FC = () => {
     setGameState(GameState.Leaderboard);
   }, []);
 
-  const startLevel = useCallback((level: number) => {
+  const startLevelPart = useCallback((level: number, part: number) => {
     setCurrentLevel(level);
-    setQuestions(generateQuestionsForLevel(level, TOTAL_QUESTIONS));
+    setCurrentPart(part);
+    setQuestions(generateQuestionsForLevelPart(level, part, QUESTIONS_PER_PART));
     setCurrentQuestionIndex(0);
     setScore(0);
     setGameState(GameState.Playing);
   }, []);
 
   const handleAnswer = useCallback((isCorrect: boolean) => {
+    let currentScore = score;
     if (isCorrect) {
-      setScore(prev => prev + 1);
+      currentScore = score + 1;
+      setScore(currentScore);
     }
     
     setTimeout(() => {
-      if (currentQuestionIndex < TOTAL_QUESTIONS - 1) {
+      if (currentQuestionIndex < QUESTIONS_PER_PART - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
-        const finalScore = isCorrect ? score + 1 : score;
+        const finalScore = currentScore;
         
-        setLevelScores(prevScores => ({
-            ...prevScores,
-            [currentLevel]: Math.max(prevScores[currentLevel] || 0, finalScore)
-        }));
+        setLevelScores(prevScores => {
+            const newLevelScores = {...prevScores};
+            if (!newLevelScores[currentLevel]) {
+                newLevelScores[currentLevel] = {};
+            }
+            newLevelScores[currentLevel][currentPart] = Math.max(newLevelScores[currentLevel][currentPart] || 0, finalScore);
+            return newLevelScores;
+        });
         
         setGameState(GameState.LevelComplete);
 
-        if (finalScore >= 7 && currentLevel === unlockedLevels && unlockedLevels < TOTAL_LEVELS) {
+        if (currentPart === 2 && finalScore >= PASS_THRESHOLD && currentLevel === unlockedLevels && unlockedLevels < TOTAL_LEVELS) {
             setUnlockedLevels(prev => prev + 1);
         }
       }
     }, 1500);
-  }, [currentQuestionIndex, score, currentLevel, unlockedLevels]);
+  }, [currentQuestionIndex, score, currentLevel, currentPart, unlockedLevels]);
   
-  const advanceToNextLevel = useCallback(() => {
+  const handleAdvanceFromLevelComplete = useCallback(() => {
+    if (currentPart === 1) {
+      startLevelPart(currentLevel, 2);
+    } else { // part === 2
       if (currentLevel < TOTAL_LEVELS) {
-          startLevel(currentLevel + 1);
+        goToLevelSelect();
       } else {
-          leaderboardService.addScore(playerName, totalScore);
-          setLeaderboard(leaderboardService.getLeaderboard());
-          setGameState(GameState.GameComplete);
+        leaderboardService.addScore(playerName, totalScore);
+        setLeaderboard(leaderboardService.getLeaderboard());
+        setGameState(GameState.GameComplete);
       }
-  }, [currentLevel, startLevel, playerName, totalScore]);
+    }
+  }, [currentLevel, currentPart, startLevelPart, goToLevelSelect, playerName, totalScore]);
 
   const restartGame = useCallback(() => {
     setUnlockedLevels(1);
@@ -136,21 +152,21 @@ const App: React.FC = () => {
       case GameState.Register:
         return <PlayerRegistrationScreen onRegister={handleRegister} />;
       case GameState.LevelSelect:
-        return <LevelSelectScreen unlockedLevels={unlockedLevels} levelScores={levelScores} onStartLevel={startLevel} />;
+        return <LevelSelectScreen unlockedLevels={unlockedLevels} levelScores={levelScores} onStartLevelPart={startLevelPart} />;
       case GameState.Playing:
         return (
           <GameScreen
             question={questions[currentQuestionIndex]}
             onAnswer={handleAnswer}
             questionNumber={currentQuestionIndex + 1}
-            totalQuestions={TOTAL_QUESTIONS}
+            totalQuestions={QUESTIONS_PER_PART}
             score={score}
             level={currentLevel}
+            part={currentPart}
           />
         );
       case GameState.LevelComplete:
-        const finalScore = score + (questions[currentQuestionIndex] && questions[currentQuestionIndex].correctAnswer ? 1 : 0);
-        return <LevelCompleteScreen score={score} level={currentLevel} onNextLevel={advanceToNextLevel} onGoToMenu={goToLevelSelect} />;
+        return <LevelCompleteScreen score={score} level={currentLevel} part={currentPart} onAdvance={handleAdvanceFromLevelComplete} onGoToMenu={goToLevelSelect} />;
       case GameState.GameComplete:
         return <GameCompleteScreen onRestart={restartGame} onShowLeaderboard={showLeaderboard} />;
        case GameState.Leaderboard:
